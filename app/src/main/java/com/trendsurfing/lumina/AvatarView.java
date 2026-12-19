@@ -89,6 +89,7 @@ final class AvatarView extends View {
             m.setScale(scale, scale);
             m.postTranslate(cx - photo.getWidth() * scale / 2f, cy - photo.getHeight() * scale / 2f);
             shader.setLocalMatrix(m);
+            p.setColor(0xFFFFFFFF); // 사진이 흐려지지 않도록 완전 불투명으로
             p.setShader(shader);
             p.setStyle(Paint.Style.FILL);
             c.drawCircle(cx, cy, rad, p);

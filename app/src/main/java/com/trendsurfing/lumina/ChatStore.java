@@ -164,5 +164,14 @@ final class ChatStore {
         awaiting = sp.getBoolean("awaiting", false);
         lastQuestion = sp.getString("lq", "");
         lastAnswer = sp.getString("la", "");
+        // 업데이트 시 한 번: 예전 자동 읽기로 잘못 들어간 기록(링크 등) 모두 지움
+        if (!sp.getBoolean("cleared_v5", false)) {
+            msgs.clear();
+            awaiting = false;
+            lastQuestion = "";
+            lastAnswer = "";
+            sp.edit().putBoolean("cleared_v5", true).apply();
+            save();
+        }
     }
 }

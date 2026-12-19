@@ -217,7 +217,7 @@ public class OverlayService extends Service implements ChatStore.Listener, Speak
         return root;
     }
 
-    /** 큰 패널 (화면 1/3) : 시안 디자인 */
+    /** 큰 패널 (화면 1/3) : 시안 디자인, 아바타만 크게 */
     private View buildLarge() {
         LinearLayout root = panelRoot();
         root.setPadding(0, 0, 0, dp(10));
@@ -261,39 +261,25 @@ public class OverlayService extends Service implements ChatStore.Listener, Speak
         // 2줄: ● 상태 | 마이크 스피커 크기 닫기
         root.addView(buildControls(null), margins(-1, -2, 0f, 12, 6, 12, 0));
 
-        // 3줄: 아바타 + 답변
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.HORIZONTAL);
-        body.setGravity(Gravity.CENTER_VERTICAL);
-        body.setPadding(dp(12), dp(6), dp(12), 0);
-
-        FrameLayout avBox = new FrameLayout(this);
+        // 3줄: 아바타만 가운데 (대화창 없음)
+        FrameLayout body = new FrameLayout(this);
         GradientDrawable glow = new GradientDrawable();
         glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
         glow.setColors(new int[]{0xFFDCDDFB, 0x00F3F4F9});
-        glow.setGradientRadius(dp(70));
-        avBox.setBackground(glow);
+        glow.setGradientRadius(dp(120));
+        body.setBackground(glow);
         avatar = new AvatarView(this);
         avatar.loadFromPrefs();
         avatar.setOnClickListener(v -> onAvatarTap());
-        avBox.addView(avatar, new FrameLayout.LayoutParams(-1, -1));
-        body.addView(avBox, new LinearLayout.LayoutParams(dp(112), -1));
-
-        answer = label("", 15, Ui.INK, false);
-        answer.setLineSpacing(0, 1.2f);
-        answer.setPadding(dp(14), dp(10), dp(14), dp(10));
-        answer.setBackground(Ui.stroke(Color.WHITE, dp(18), Math.max(1, dp(1)), Ui.LINE));
-        answer.setOnClickListener(v -> onAnswerTap());
-        ScrollView sc = new ScrollView(this);
-        sc.setVerticalScrollBarEnabled(false);
-        sc.addView(answer);
-        body.addView(sc, margins(0, -1, 1f, 8, 0, 0, 0));
+        int panelH = (int) (getResources().getDisplayMetrics().heightPixels / 3f);
+        int avSize = Math.max(dp(80), panelH - dp(124));
+        body.addView(avatar, new FrameLayout.LayoutParams(avSize, avSize, Gravity.CENTER));
 
         root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1f));
         return root;
     }
 
-    /** 작은 패널: 아바타 + 상태/버튼 한 줄 + 답변 2줄 */
+    /** 작은 패널: 아바타 + 상태/버튼 한 줄 */
     private View buildSmall() {
         LinearLayout root = panelRoot();
         root.setPadding(dp(10), dp(6), dp(10), dp(10));
@@ -304,13 +290,6 @@ public class OverlayService extends Service implements ChatStore.Listener, Speak
         avatar.setOnClickListener(v -> onAvatarTap());
         root.addView(buildControls(avatar));
 
-        answer = label("", 14, Ui.INK, false);
-        answer.setMaxLines(2);
-        answer.setEllipsize(TextUtils.TruncateAt.END);
-        answer.setPadding(dp(12), dp(8), dp(12), dp(8));
-        answer.setBackground(Ui.stroke(Color.WHITE, dp(14), Math.max(1, dp(1)), Ui.LINE));
-        answer.setOnClickListener(v -> onAnswerTap());
-        root.addView(answer, margins(-1, -2, 0f, 0, 6, 0, 0));
         return root;
     }
 
