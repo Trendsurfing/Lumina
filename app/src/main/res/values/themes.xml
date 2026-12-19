@@ -19,7 +19,7 @@
         <item name="android:colorAccent">#5B6CF0</item>
     </style>
 
-    <style name="Lumina.Clip"parent="android:Theme.Translucent.NoTitleBar">
+    <style name="Lumina.Clip" parent="android:Theme.Translucent.NoTitleBar">
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
