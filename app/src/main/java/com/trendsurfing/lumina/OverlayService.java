@@ -283,7 +283,7 @@ public class OverlayService extends Service implements ChatStore.Listener, Speak
         answer.setLineSpacing(0, 1.2f);
         answer.setPadding(dp(14), dp(10), dp(14), dp(10));
         answer.setBackground(Ui.stroke(Color.WHITE, dp(18), Math.max(1, dp(1)), Ui.LINE));
-        answer.setOnClickListener(v -> onAvatarTap());
+        answer.setOnClickListener(v -> onAnswerTap());
         ScrollView sc = new ScrollView(this);
         sc.setVerticalScrollBarEnabled(false);
         sc.addView(answer);
@@ -309,7 +309,7 @@ public class OverlayService extends Service implements ChatStore.Listener, Speak
         answer.setEllipsize(TextUtils.TruncateAt.END);
         answer.setPadding(dp(12), dp(8), dp(12), dp(8));
         answer.setBackground(Ui.stroke(Color.WHITE, dp(14), Math.max(1, dp(1)), Ui.LINE));
-        answer.setOnClickListener(v -> onAvatarTap());
+        answer.setOnClickListener(v -> onAnswerTap());
         root.addView(answer, margins(-1, -2, 0f, 0, 6, 0, 0));
         return root;
     }
@@ -461,7 +461,18 @@ public class OverlayService extends Service implements ChatStore.Listener, Speak
         grabAnswer();
     }
 
-    /** 투명 화면을 잠깐 띄워 클립보드의 답을 읽어옴 */
+    /** 답변 글자를 누르면 클립보드는 건드리지 않고, 마지막 답만 다시 읽어줌 */
+    private void onAnswerTap() {
+        Speaker sp = Speaker.get(this);
+        if (sp.isSpeaking()) {
+            sp.stop();
+            return;
+        }
+        String last = ChatStore.get(this).latestAnswer();
+        if (last != null) sp.speak(last);
+    }
+
+    /** 아바타를 눌렀을 때만: 투명 화면을 잠깐 띄워 클립보드의 답을 읽어옴 */
     private void grabAnswer() {
         startSmallActivity(ClipActivity.class);
     }

@@ -138,13 +138,11 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
         super.onDestroy();
     }
 
-    /** AI 앱에서 돌아오면 클립보드에 복사된 답을 자동으로 가져옴 */
+    /** 예전에는 여기서 클립보드를 자동으로 읽었으나, 지금은 아바타를 눌렀을 때만 읽음 */
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus && store.awaiting) {
-            ChatStore.receive(this, ChatStore.readClipboard(this), false);
-        }
+        // 클립보드는 자동으로 읽지 않음: 아바타를 눌렀을 때만 가져옴
     }
 
     @Override
@@ -461,7 +459,7 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
     private void renderChat() {
         chat.removeAllViews();
         if (store.msgs.isEmpty()) {
-            TextView hint = text("질문을 보내면 선택한 AI 앱이 열려요.\n그 앱에서 답을 복사하고 돌아오면\n루미나가 읽어드려요.",
+            TextView hint = text("질문을 보내면 선택한 AI 앱이 열려요.\n그 앱에서 답을 복사한 뒤\n아바타를 누르면 루미나가 읽어드려요.",
                     14, Ui.MUTED, false);
             hint.setGravity(Gravity.CENTER);
             hint.setLineSpacing(0, 1.3f);
@@ -552,7 +550,7 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
             try {
                 if (share.resolveActivity(getPackageManager()) != null) {
                     startActivity(share);
-                    toast("전송을 누르고, 답이 나오면 복사해서 돌아오세요");
+                    toast("전송을 누르고, 답을 복사한 뒤 아바타를 누르세요");
                     return;
                 }
             } catch (Exception ignored) {
