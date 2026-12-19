@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+android {
+    namespace 'com.trendsurfing.lumina'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.trendsurfing.lumina'
+        minSdk 26
+        targetSdk 34
+        versionCode runNumber
+        versionName "1.0.${runNumber}"
+    }
+
+    signingConfigs {
+        lumina {
+            storeFile file('lumina.keystore')
+            storePassword 'lumina-app'
+            keyAlias 'lumina'
+            keyPassword 'lumina-app'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.lumina
+        }
+        debug {
+            signingConfig signingConfigs.lumina
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
