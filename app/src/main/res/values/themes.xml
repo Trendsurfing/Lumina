@@ -11,7 +11,15 @@
         <item name="android:windowBackground">@android:color/white</item>
     </style>
 
-    <style name="Lumina.Clip" parent="android:Theme.Translucent.NoTitleBar">
+    <style name="Lumina.Mic" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:colorAccent">#5B6CF0</item>
+    </style>
+
+    <style name="Lumina.Clip"parent="android:Theme.Translucent.NoTitleBar">
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>

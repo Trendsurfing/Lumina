@@ -36,7 +36,13 @@ import java.util.ArrayList;
 
 public class MainActivity extends Activity implements ChatStore.Listener, Speaker.Listener {
 
+    static final String EXTRA_SETTINGS = "settings";
     private static final int REQ_PICK = 11, REQ_MIC = 12, REQ_NOTI = 13;
+
+    /** true: 설정·대화기록 화면으로 열림 / false: 켜자마자 AI 앱 + 위쪽 패널로 전환 */
+    private boolean settingsMode;
+    private boolean launching;
+    private View permBanner;
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private ChatStore store;
@@ -67,6 +73,13 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
         getWindow().setNavigationBarColor(Ui.BG);
         store = ChatStore.get(this);
         speaker = Speaker.get(this);
+        settingsMode = getIntent().getBooleanExtra(EXTRA_SETTINGS, false);
+        if (Intent.ACTION_SEND.equals(getIntent().getAction()) && OverlayService.isRunning()) {
+            // AI 앱에서 '공유 → 루미나' 로 답을 보낸 경우: 받고 바로 AI 앱으로 돌아감
+            handleShare(getIntent());
+            finish();
+            return;
+        }
         setContentView(build());
         avatar.loadFromPrefs();
         store.addListener(this);
@@ -79,6 +92,7 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        settingsMode = intent.getBooleanExtra(EXTRA_SETTINGS, false);
         handleShare(intent);
     }
 
@@ -86,7 +100,13 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
     protected void onResume() {
         super.onResume();
         resumed = true;
+        boolean canOverlay = Settings.canDrawOverlays(this);
+        if (!settingsMode && canOverlay) {
+            launchPanel();
+            return;
+        }
         OverlayService.setHidden(true);
+        if (permBanner != null) permBanner.setVisibility(canOverlay ? View.GONE : View.VISIBLE);
         renderAll();
         if (Prefs.mic(this)) startListening();
     }
@@ -97,6 +117,14 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
         resumed = false;
         stopListening();
         OverlayService.setHidden(false);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        // 설정 화면에서 뒤로가기 → AI 앱 + 패널로 돌아감
+        if (Settings.canDrawOverlays(this)) launchPanel();
+        else super.onBackPressed();
     }
 
     @Override
@@ -147,6 +175,8 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
 
         root.addView(buildHeader());
         root.addView(line());
+        permBanner = buildPermBanner();
+        root.addView(permBanner);
         root.addView(buildStatusRow());
         root.addView(buildAvatarArea());
         root.addView(line());
@@ -162,6 +192,31 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
 
         root.addView(buildInput());
         return root;
+    }
+
+    private View buildPermBanner() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(14), dp(16), dp(14));
+        box.setBackground(Ui.stroke(0xFFEEF0FF, dp(18), Math.max(1, dp(1)), Ui.SOFT));
+        TextView t = text("처음 한 번만 설정해 주세요", 16, Ui.INK, true);
+        box.addView(t);
+        TextView d = text("'다른 앱 위에 표시'를 허용하면, 루미나를 켤 때 ChatGPT가 아래에 뜨고 루미나는 위쪽만 덮어요.",
+                14, Ui.SUB, false);
+        d.setLineSpacing(0, 1.25f);
+        box.addView(d, margin(-1, -2, 0, 6, 0, 10));
+        TextView go = text("허용하러 가기", 15, Color.WHITE, true);
+        go.setGravity(Gravity.CENTER);
+        go.setPadding(dp(16), dp(12), dp(16), dp(12));
+        go.setBackground(Ui.grad(dp(999)));
+        go.setOnClickListener(v -> startActivity(new Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));
+        box.addView(go, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(dp(12), dp(10), dp(12), 0);
+        box.setLayoutParams(lp);
+        box.setVisibility(View.GONE);
+        return box;
     }
 
     private View line() {
@@ -235,7 +290,7 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
         spkBtn.setContentDescription("스피커 켜기/끄기");
         row.addView(spkBtn, margin(dp(44), dp(44), 0, 0, 10, 0));
 
-        TextView resize = pill("크기 조절");
+        TextView resize = pill("AI 앱 위에 띄우기");
         resize.setOnClickListener(v -> startOverlay());
         row.addView(resize, margin(-2, -2, 0, 0, 8, 0));
 
@@ -672,7 +727,7 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
         if (!Settings.canDrawOverlays(this)) {
             dialog().setTitle("다른 앱 위에 표시 권한")
                     .setMessage("루미나를 AI 앱 위에 패널로 띄우려면 '다른 앱 위에 표시' 권한이 필요해요.\n\n"
-                            + "다음 화면에서 루미나를 찾아 허용으로 바꾼 뒤, 다시 '크기 조절'을 눌러주세요.")
+                            + "다음 화면에서 루미나를 찾아 허용으로 바꾼 뒤 돌아와 주세요.")
                     .setPositiveButton("허용하러 가기", (d, w) -> startActivity(new Intent(
                             Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                             Uri.parse("package:" + getPackageName()))))
@@ -680,6 +735,13 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
                     .show();
             return;
         }
+        launchPanel();
+    }
+
+    /** 선택한 AI 앱을 열고 위쪽에 루미나 패널을 띄운 뒤 이 화면은 닫음 */
+    @SuppressWarnings("deprecation")
+    private void launchPanel() {
+        if (launching) return;
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 && !Prefs.sp(this).getBoolean("noti_asked", false)) {
@@ -689,12 +751,22 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
         }
         int t = Prefs.target(this);
         if (!isInstalled(Prefs.PACKAGES[t])) {
+            settingsMode = true;
             askInstall(t);
             return;
         }
-        Intent svc = new Intent(this, OverlayService.class);
-        startForegroundService(svc);
+        launching = true;
+        speaker.stop();
+        try {
+            startForegroundService(new Intent(this, OverlayService.class));
+        } catch (Exception e) {
+            launching = false;
+            toast("패널을 띄우지 못했어요");
+            return;
+        }
         openTargetApp(t);
+        finish();
+        overridePendingTransition(0, 0);
     }
 
     // ───────────────────────── 메뉴 ─────────────────────────
@@ -737,14 +809,16 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
 
     private void showHelp() {
         dialog().setTitle("사용 방법")
-                .setMessage("① 위에서 ChatGPT / Gemini / Claude 중 하나를 고르세요.\n"
-                        + "② 질문을 쓰거나 마이크로 말하고 ↑ 를 누르면 그 앱이 열려요.\n"
-                        + "③ 그 앱에서 전송 → 답이 나오면 답변의 복사 버튼을 누르세요.\n"
-                        + "④ 루미나로 돌아오면 답을 말풍선으로 보여주고 읽어줘요.\n\n"
-                        + "• 크기 조절: 루미나를 AI 앱 위쪽에 패널로 띄워요. 답을 복사한 뒤 패널의 아바타를 누르면 읽어줘요.\n"
-                        + "• 선택된 탭(▾)을 한 번 더 누르면 질문 전달 방식을 바꿀 수 있어요.\n"
-                        + "• 답변 말풍선을 누르면 다시 읽고, 길게 누르면 복사돼요.\n"
-                        + "• AI 앱 답변에서 '공유 → 루미나'를 골라도 바로 받아요.")
+                .setMessage("루미나를 켜면 선택한 AI 앱이 아래에 뜨고, 루미나 패널이 위쪽 1/3을 덮어요.\n\n"
+                        + "① 패널에서 ChatGPT / Gemini / Claude 중 하나를 고르세요.\n"
+                        + "② 아래 AI 앱 입력창에 질문을 쓰고 전송하세요.\n"
+                        + "   (패널 마이크를 누르고 말하면 질문을 복사해 둬요 → 입력창 길게 눌러 붙여넣기)\n"
+                        + "③ 답이 나오면 답변의 복사 버튼을 누르고, 패널의 아바타를 누르세요.\n"
+                        + "④ 루미나가 답을 보여주고, 스피커가 켜져 있으면 읽어줘요.\n\n"
+                        + "• 스피커 버튼: 소리로 읽기 켜기/끄기\n"
+                        + "• 크기 버튼: 큰 패널 → 작은 패널 → 동그라미(끌어서 이동, 길게 누르면 다시 커짐)\n"
+                        + "• ✕: 패널 닫기 (루미나 앱을 다시 누르면 다시 떠요)\n"
+                        + "• 패널의 '루' 버튼: 이 설정·대화 기록 화면")
                 .setPositiveButton("확인", null)
                 .show();
     }
@@ -782,7 +856,7 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
             if (granted) enableMic();
             else toast("마이크 권한이 없어서 음성 입력을 켤 수 없어요");
         } else if (req == REQ_NOTI) {
-            startOverlay();
+            launchPanel();
         }
     }
 

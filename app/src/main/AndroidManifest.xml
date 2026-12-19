@@ -57,6 +57,14 @@
             android:taskAffinity=""
             android:theme="@style/Lumina.Clip" />
 
+        <!-- 패널의 마이크 버튼: 말을 듣고 클립보드에 복사 -->
+        <activity
+            android:name=".MicActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Lumina.Mic" />
+
         <service
             android:name=".OverlayService"
             android:exported="false"
