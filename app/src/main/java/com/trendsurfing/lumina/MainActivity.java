@@ -607,9 +607,9 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
     private void toggleSpeaker() {
         boolean on = !Prefs.speaker(this);
         Prefs.setSpeaker(this, on);
-        if (!on) speaker.stop();
+        if (on) speaker.speakNow("스피커를 켰어요");
+        else speaker.stop();
         renderToggles();
-        toast(on ? "스피커 켬: 답변을 소리로 읽어드려요" : "스피커 끔: 글자로만 보여드려요");
     }
 
     private void toggleMic() {
@@ -795,13 +795,34 @@ public class MainActivity extends Activity implements ChatStore.Listener, Speake
 
     private void showMenu() {
         dialog().setTitle("루미나")
-                .setItems(new String[]{"사용 방법", "대화 기록 지우기"}, (d, which) -> {
+                .setItems(new String[]{"사용 방법", "목소리 고르기", "대화 기록 지우기"}, (d, which) -> {
                     if (which == 0) showHelp();
+                    else if (which == 1) voiceMenu();
                     else dialog().setMessage("대화 기록을 모두 지울까요?")
                             .setPositiveButton("지우기", (d2, w) -> store.clear())
                             .setNegativeButton("취소", null)
                             .show();
                 })
+                .show();
+    }
+
+    private void voiceMenu() {
+        final java.util.List<android.speech.tts.Voice> vs = speaker.koreanVoices();
+        if (vs.isEmpty()) {
+            toast("한국어 목소리를 찾지 못했어요. 설정 > 텍스트 음성 변환에서 한국어를 설치해 주세요.");
+            return;
+        }
+        String saved = Prefs.sp(this).getString("voice", null);
+        int checked = 0;
+        String[] items = new String[vs.size()];
+        for (int i = 0; i < vs.size(); i++) {
+            items[i] = Speaker.describe(vs.get(i), i);
+            if (vs.get(i).getName().equals(saved)) checked = i;
+        }
+        dialog().setTitle("목소리 고르기 (누르면 미리 들어요)")
+                .setSingleChoiceItems(items, checked, (d, w) -> speaker.chooseVoice(vs.get(w).getName(),
+                        "안녕하세요. 이 목소리로 답변을 읽어드릴게요."))
+                .setPositiveButton("확인", null)
                 .show();
     }
 

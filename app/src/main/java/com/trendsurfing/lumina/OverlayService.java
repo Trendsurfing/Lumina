@@ -301,12 +301,8 @@ public class OverlayService extends Service implements ChatStore.Listener, Speak
 
         if (leading != null) row.addView(leading, margins(dp(44), dp(44), 0f, 0, 0, 8, 0));
 
-        dot = new View(this);
-        row.addView(dot, margins(dp(8), dp(8), 0f, 0, 0, 6, 0));
-        status = label("대기 중", 13, Ui.MUTED, false);
-        status.setSingleLine(true);
-        status.setEllipsize(TextUtils.TruncateAt.END);
-        row.addView(status, new LinearLayout.LayoutParams(0, -2, 1f));
+        // 상태 문구는 표시하지 않음 (빈 공간으로 버튼을 오른쪽에 정렬)
+        row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
 
         micIcon = new IconView(this, IconView.MIC, Ui.PRIMARY);
         micBtn = roundButton(micIcon);
@@ -476,9 +472,8 @@ public class OverlayService extends Service implements ChatStore.Listener, Speak
     private void toggleSpeaker() {
         boolean on = !Prefs.speaker(this);
         Prefs.setSpeaker(this, on);
-        if (!on) Speaker.get(this).stop();
-        Toast.makeText(this, on ? "스피커 켬: 답을 소리로 읽어드려요" : "스피커 끔: 글자로만 보여드려요",
-                Toast.LENGTH_SHORT).show();
+        if (on) Speaker.get(this).speakNow("스피커를 켰어요");
+        else Speaker.get(this).stop();
         refresh();
     }
 
